@@ -1,0 +1,843 @@
+    html {
+      overflow-x: hidden;
+    }
+
+    #app { display: contents; }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #08291F;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 72px 40px 100px;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .showcase-eyebrow {
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: #0c5c40;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .showcase-title {
+      color: #e3ece4;
+      font-family: 'EB Garamond', serif;
+      font-size: 40px;
+      font-weight: 400;
+      letter-spacing: -1px;
+      line-height: 1.1;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .showcase-subtitle {
+      color: #7b9b8a;
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.3px;
+      margin-bottom: 10px;
+      text-align: center;
+      max-width: none;
+      padding: 0 12px;
+      line-height: 1.6;
+    }
+
+    .showcase-hint {
+      color: rgba(123, 155, 138, 0.72);
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.35px;
+      margin: 0 auto 34px;
+      padding: 0 16px;
+      text-align: center;
+      max-width: 420px;
+      line-height: 1.4;
+    }
+
+    /* One badge on screen at a time; siblings are stacked (hidden) so only the active card runs physics. */
+    .badge-carousel {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      box-sizing: border-box;
+    }
+
+    .badge-carousel-stage {
+      position: relative;
+      width: 100%;
+      max-width: 300px;
+      margin: 0 auto;
+      overflow: visible;
+    }
+
+    .badge-grid {
+      display: block;
+      position: relative;
+      width: 100%;
+      max-width: 300px;
+      margin: 0 auto;
+      padding: 48px 16px 8px;
+      box-sizing: border-box;
+      overflow: visible;
+    }
+
+    .badge-grid > .badge-wrap {
+      width: 100%;
+      max-width: 300px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .badge-grid > .badge-wrap:not(.is-active) {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      transform: translateX(-50%);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .badge-grid > .badge-wrap.is-active {
+      position: relative;
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .badge-carousel-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 32px 16px 56px;
+      box-sizing: border-box;
+    }
+
+    .badge-nav-btn {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(123, 155, 138, 0.45);
+      background: rgba(18, 28, 22, 0.85);
+      color: rgba(196, 218, 206, 0.95);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .badge-nav-btn:hover {
+      background: rgba(28, 44, 34, 0.92);
+      border-color: rgba(148, 185, 164, 0.65);
+      color: #e8f4ec;
+    }
+
+    .badge-nav-btn:focus-visible {
+      outline: 2px solid rgba(92, 200, 150, 0.65);
+      outline-offset: 3px;
+    }
+
+    .badge-nav-btn svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    .badge-nav-counter {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.4px;
+      color: rgba(123, 155, 138, 0.88);
+      min-width: 52px;
+      text-align: center;
+      user-select: none;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+
+      .badge-grid {
+        padding: 40px 12px 4px;
+      }
+
+      .badge-grid > .badge-wrap {
+        max-width: min(300px, calc(100vw - 40px));
+      }
+
+      .badge-carousel-stage {
+        max-width: min(300px, calc(100vw - 40px));
+      }
+
+      .badge-grid .badge-card {
+        width: min(300px, calc(100vw - 40px));
+        height: calc(min(300px, calc(100vw - 40px)) * 432 / 300);
+      }
+
+      .badge-carousel-nav {
+        padding-bottom: 48px;
+        gap: 20px;
+      }
+    }
+
+    /* ===== BASE CARD ===== */
+    .badge-card {
+      position: relative;
+      width: 300px;
+      height: 432px;
+      border-radius: 18px;
+      overflow: visible;
+      cursor: pointer;
+      /* Drag spins the card, so suppress native touch scrolling/zoom on it.
+         This lets the touchmove listener stay passive (no preventDefault),
+         which keeps interactions off the main thread (INP). */
+      touch-action: none;
+      transform-style: preserve-3d;
+      perspective: 1100px;
+      perspective-origin: 50% 42%;
+      flex-shrink: 0;
+      /* Isolate per-card style/layout so one card's CSS-var updates don't invalidate the others.
+         Note: NOT using `paint` because the gem button (.badge-gem) protrudes below the card
+         and the .badge-inner drop shadow extends outside the box — `paint` would clip both. */
+      contain: layout style;
+      /* Back-face gold reflections — updated every frame from card tilt (+ hover / velocity) */
+      --back-light-x: 50%;
+      --back-light-y: 28%;
+      --back-vignette-x: 65%;
+      --back-vignette-y: 78%;
+      --back-glint-angle: 118deg;
+      --back-conic-angle: 0deg;
+      --coin-light-x: 38px;
+      --coin-light-y: 18px;
+      --coin-ground-x: 14px;
+      --coin-ground-y: 40px;
+    }
+
+    .badge-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      overflow: visible;
+      --badge-depth: 3px;
+      --badge-radius: 18px;
+      --lip-rise: 2px;
+      box-shadow:
+        0 24px 64px rgba(0,0,0,0.6),
+        0 8px 24px rgba(0,0,0,0.4),
+        inset 0 1px 0 rgba(255,255,255,0.12);
+      transform-style: preserve-3d;
+      user-select: none;
+      -webkit-user-drag: none;
+      /* The transform actually animates here every frame, not on .badge-card. */
+      will-change: transform;
+    }
+
+    /* 3D depth slab: rounded gold slices stacked along Z so the rim reads as a solid extruded edge from any angle. */
+    .badge-slab {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transform-style: preserve-3d;
+    }
+
+    .badge-slice {
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      pointer-events: none;
+      backface-visibility: visible;
+      -webkit-backface-visibility: visible;
+      background: conic-gradient(
+        from var(--holo-angle, 0deg) at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        #6f5f49 0%,
+        #9a845e 15%,
+        #d4c4a8 25%,
+        #e8ddcc 32%,
+        #d4c4a8 40%,
+        #9a845e 50%,
+        #6f5f49 60%,
+        #9a845e 70%,
+        #d4c4a8 78%,
+        #e8ddcc 85%,
+        #9a845e 95%,
+        #6f5f49 100%
+      );
+    }
+
+    /* 7 equally-spaced slices across a 3px slab (front/back occupy ±1.5px) */
+    .badge-slice:nth-child(1) { transform: translateZ(-1.25px); }
+    .badge-slice:nth-child(2) { transform: translateZ(-0.83px); }
+    .badge-slice:nth-child(3) { transform: translateZ(-0.42px); }
+    .badge-slice:nth-child(4) { transform: translateZ(0); }
+    .badge-slice:nth-child(5) { transform: translateZ(0.42px); }
+    .badge-slice:nth-child(6) { transform: translateZ(0.83px); }
+    .badge-slice:nth-child(7) { transform: translateZ(1.25px); }
+
+    /* Front and Back faces */
+    .badge-front, .badge-back {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transform-style: preserve-3d;
+    }
+
+    .badge-front {
+      transform: translateZ(calc(var(--badge-depth) / 2));
+    }
+
+    .badge-back {
+      transform: rotateY(180deg) translateZ(calc(var(--badge-depth) / 2));
+      position: relative;
+      /* Layered like real polished gold: sky tint up top, ground occlusion bottom,
+         warm halo around the moving light source, diagonal base metal underneath. */
+      background:
+        radial-gradient(
+          ellipse 75% 55% at calc(100% - var(--back-light-x, 50%)) var(--back-light-y, 28%),
+          rgba(248, 236, 208, 0.52) 0%,
+          rgba(242, 226, 196, 0.16) 32%,
+          transparent 62%
+        ),
+        radial-gradient(
+          ellipse 95% 70% at var(--back-vignette-x, 35%) var(--back-vignette-y, 95%),
+          rgba(45, 28, 5, 0.55) 0%,
+          transparent 58%
+        ),
+        linear-gradient(
+          180deg,
+          rgba(252, 246, 232, 0.2) 0%,
+          transparent 42%
+        ),
+        linear-gradient(
+          155deg,
+          #c9a548 0%,
+          #b89452 28%,
+          #a88446 56%,
+          #805d10 100%
+        );
+      box-shadow:
+        inset 0 1px 1px rgba(250, 246, 238, 0.5),
+        inset 0 -1px 2px rgba(40, 25, 5, 0.45),
+        inset 1px 0 1.5px rgba(242, 232, 212, 0.22),
+        inset -1px 0 1.5px rgba(242, 232, 212, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    /* "Horizon" reflection — wide, soft, blurred band that tilts with the card.
+       Reads like the seam where sky and ground meet on a curved polished surface. */
+    .badge-back::before {
+      content: '';
+      position: absolute;
+      inset: -50%;
+      border-radius: 18px;
+      pointer-events: none;
+      z-index: 1;
+      background: linear-gradient(
+        var(--back-glint-angle, 118deg),
+        transparent 28%,
+        rgba(255, 255, 245, 0.2) 42%,
+        rgba(255, 255, 245, 0.5) 50%,
+        rgba(255, 255, 245, 0.2) 58%,
+        transparent 72%
+      );
+      filter: blur(6px);
+      mix-blend-mode: overlay;
+      opacity: 0.85;
+    }
+
+    /* Sharp specular pin — the actual light-source reflection. Small, bright, elliptical. */
+    .badge-back::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(
+        ellipse 20% 14% at calc(100% - var(--back-light-x, 50%)) var(--back-light-y, 28%),
+        rgba(255, 255, 255, 0.7) 0%,
+        rgba(255, 250, 238, 0.38) 30%,
+        transparent 65%
+      );
+      mix-blend-mode: screen;
+      opacity: 0.7;
+    }
+
+    /* Letterpress A · coin text (muted stamp #755210, emblem-class shadow/highlight) */
+    .back-inner-border {
+      position: absolute;
+      inset: 12px;
+      border: 1px solid rgba(166, 124, 0, 0.42);
+      border-radius: 14px;
+      pointer-events: none;
+      box-shadow:
+        inset 1px 1px 0px rgba(0, 0, 0, 0.4),
+        inset -1px -1px 0px rgba(255, 255, 255, 0.5);
+    }
+
+    .back-logo-wrap {
+      position: relative;
+      width: 42px;
+      height: 74px;
+      margin-bottom: 24px;
+      display: block;
+      filter:
+        drop-shadow(1px 1px 0px rgba(255, 255, 255, 0.5))
+        drop-shadow(-1px -1px 0px rgba(0, 0, 0, 0.4));
+    }
+
+    .back-logo {
+      width: 100%;
+      height: 100%;
+      background-color: #755210;
+      -webkit-mask-image: url('/logo/mohonk-logo-dark-green.svg');
+      -webkit-mask-size: contain;
+      -webkit-mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-image: url('/logo/mohonk-logo-dark-green.svg');
+      mask-size: contain;
+      mask-repeat: no-repeat;
+      mask-position: center;
+      opacity: 0.98;
+    }
+
+    .back-title {
+      font-family: 'EB Garamond', serif;
+      font-size: 42px;
+      color: #755210;
+      text-align: center;
+      line-height: 0.95;
+      letter-spacing: -0.5px;
+      opacity: 0.98;
+      text-shadow:
+        1px 1px 0px rgba(255, 255, 255, 0.5),
+        -1px -1px 0px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Clips art/overlays without clipping the gem */
+    .badge-clip {
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+
+    /* Holographic foil layer */
+    .badge-holo {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      border-radius: 18px;
+      opacity: 0.6;
+      pointer-events: none;
+      mix-blend-mode: color-dodge;
+    }
+
+    .holo-v1 {
+      background: repeating-linear-gradient(
+        calc(var(--holo-angle, 105deg)),
+        transparent 0%,
+        rgba(255,255,255,0.03) 8%,
+        rgba(255,220,80,0.07) 16%,
+        rgba(80,200,255,0.07) 24%,
+        rgba(200,80,255,0.06) 32%,
+        rgba(80,255,160,0.05) 40%,
+        rgba(255,120,80,0.05) 48%,
+        transparent 56%
+      );
+    }
+
+    /* Specular highlight */
+    .badge-specular {
+      position: absolute;
+      inset: 0;
+      z-index: 11;
+      border-radius: 18px;
+      background: radial-gradient(
+        circle at var(--mouse-x, 50%) var(--mouse-y, 30%),
+        rgba(255,255,255,0.14) 0%,
+        rgba(255,255,255,0.05) 25%,
+        transparent 55%
+      );
+      pointer-events: none;
+    }
+
+    /* Live gold foil edge (card rim + coin halo) — uses --holo-angle, --mouse-x, --mouse-y from .badge-card */
+    .badge-foil-edge {
+      box-sizing: border-box;
+      border-style: solid;
+      border-color: transparent;
+      background: conic-gradient(
+        from var(--holo-angle, 0deg) at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        #9a845e 0%,
+        #d4c4a8 15%,
+        #e8ddcc 25%,
+        #d4c4a8 35%,
+        #9a845e 50%,
+        #d4c4a8 65%,
+        #e8ddcc 75%,
+        #d4c4a8 85%,
+        #9a845e 100%
+      ) border-box;
+      -webkit-mask:
+         linear-gradient(#fff 0 0) padding-box, 
+         linear-gradient(#fff 0 0);
+      -webkit-mask-composite: destination-out;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .badge-border.badge-foil-edge {
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      border-width: 2px;
+      z-index: 12;
+    }
+
+    /* Raised gold lip: same foil as rim, stepped forward in Z on each face */
+    .badge-face-lip.badge-border.badge-foil-edge {
+      z-index: 30;
+      transform: translateZ(var(--lip-rise));
+    }
+
+    /* Gold rim off (toggle) */
+    body.no-gold-trim .badge-face-lip,
+    body.no-gold-trim .badge-border.badge-foil-edge {
+      display: none !important;
+    }
+    body.no-gold-trim .badge-rim-shadow {
+      display: none !important;
+    }
+
+    /* Inset occlusion under the lip (face reads recessed vs. raised rim) */
+    .badge-rim-shadow {
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      pointer-events: none;
+      z-index: 9;
+      box-shadow:
+        inset 0 2px 6px rgba(0,0,0,0.32),
+        inset 0 0 40px rgba(0,0,0,0.12),
+        inset 3px 3px 14px rgba(0,0,0,0.1),
+        inset -2px -2px 10px rgba(0,0,0,0.06);
+    }
+
+    .badge-back .back-inner-border {
+      z-index: 2;
+    }
+
+    .badge-back .back-logo,
+    .badge-back .back-title {
+      position: relative;
+      z-index: 2;
+    }
+
+    .badge-emblem-foil.badge-foil-edge {
+      position: absolute;
+      top: -1px;
+      left: -1px;
+      width: calc(100% + 2px);
+      height: calc(100% + 2px);
+      border-radius: 50%;
+      border-width: 1.5px;
+      z-index: 0;
+    }
+
+    /* Art SVG fills full card */
+    .badge-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Gradient overlay for text area */
+    .badge-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 260px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Emblem top-left */
+    /* Above holo (10) / specular (11) / rim-shadow (9) so title, tagline & foil separator stay visible */
+    .badge-emblem {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 14;
+      width: 52px;
+      height: 52px;
+    }
+
+    .badge-emblem .emblem-svg {
+      position: relative;
+      z-index: 1;
+      display: block;
+    }
+
+    /* Coin reflection layers — driven by --coin-light-* / --coin-ground-* (set in JS each frame).
+       Same physics as the card back: bright pin + soft warm halo + dark "ground" occlusion opposite the light. */
+    .emblem-svg .coin-hot,
+    .emblem-svg .coin-halo {
+      cx: var(--coin-light-x, 38px);
+      cy: var(--coin-light-y, 18px);
+    }
+    .emblem-svg .coin-ground {
+      cx: var(--coin-ground-x, 14px);
+      cy: var(--coin-ground-y, 40px);
+    }
+
+    /* Text content block */
+    .badge-content {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 0 20px 60px;
+      z-index: 14;
+    }
+
+    .badge-title {
+      font-family: 'EB Garamond', serif;
+      font-size: 28px;
+      font-weight: 400;
+      line-height: 1.1;
+      color: #ffffff;
+      margin-bottom: 7px;
+      text-align: center;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.4);
+    }
+
+    .badge-tagline {
+      font-family: 'EB Garamond', serif;
+      font-size: 13.5px;
+      font-weight: 400;
+      font-style: italic;
+      color: rgba(255,255,255,0.72);
+      line-height: 1.25;
+      text-align: center;
+      text-shadow: 0 1px 6px rgba(0,0,0,0.3);
+    }
+
+    /* Horizontal rule under tagline — live foil gold (uses `--holo-angle` from `.badge-card`).
+       Independent of `body.no-gold-trim` / rim toggle so it stays gold even when outer rim is hidden. */
+    .badge-separator {
+      position: relative;
+      height: 2px;
+      border-radius: 1px;
+      margin: 14px 0;
+      isolation: isolate;
+      overflow: visible;
+      background: conic-gradient(
+        from var(--holo-angle, 0deg) at 50% 50%,
+        #9a845e 0%,
+        #d4c4a8 15%,
+        #e8ddcc 25%,
+        #d4c4a8 35%,
+        #9a845e 50%,
+        #d4c4a8 65%,
+        #e8ddcc 75%,
+        #d4c4a8 85%,
+        #9a845e 100%
+      );
+      box-shadow:
+        0 0 12px rgba(212, 168, 64, 0.45),
+        0 1px 2px rgba(0, 0, 0, 0.4),
+        inset 0 0.5px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    .badge-separator::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.4) 0%,
+        transparent 100%
+      );
+      mix-blend-mode: soft-light;
+    }
+
+    .badge-separator::after {
+      content: '';
+      position: absolute;
+      inset: -1px -10%;
+      pointer-events: none;
+      border-radius: inherit;
+      background: linear-gradient(
+        calc(var(--holo-angle, 48deg) + 90deg),
+        transparent 40%,
+        rgba(255, 255, 255, 0.4) 48%,
+        rgba(255, 252, 235, 0.8) 50%,
+        rgba(255, 255, 255, 0.4) 52%,
+        transparent 60%
+      );
+      mix-blend-mode: overlay;
+      opacity: 0.8;
+    }
+
+    .badge-meta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .badge-tier-name {
+      font-family: 'Inter', sans-serif;
+      font-size: 9px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.65);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    /* Attribution strip */
+    .badge-attribution {
+      position: absolute;
+      bottom: 16px;
+      left: 20px;
+      right: 20px;
+      z-index: 15;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge-attr-text {
+      font-size: 8.5px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.35);
+      letter-spacing: 0.4px;
+    }
+
+    /* Gem button — protrudes below card */
+    .badge-gem {
+      position: absolute;
+      bottom: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 4px 16px rgba(0,0,0,0.5),
+        0 2px 4px rgba(0,0,0,0.3),
+        inset 0 1px 0 rgba(255,255,255,0.3);
+    }
+
+    /* ===== SHOWCASE PAGE LABEL ===== */
+    .badge-label {
+      margin-top: 24px;
+      text-align: center;
+    }
+    .badge-label-name {
+      font-family: 'EB Garamond', serif;
+      font-size: 16px;
+      color: #e3ece4;
+      font-weight: 400;
+    }
+    .badge-label-theme {
+      font-size: 10px;
+      color: #7b9b8a;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    .badge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ===== TEMPLATE CARD ===== */
+    .template-card .badge-inner { cursor: default; }
+    .template-card:hover .badge-holo { opacity: 0 !important; }
+
+    .tmpl-pill {
+      display: inline-block;
+      font-family: 'Inter', monospace;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      padding: 2px 7px;
+      border-radius: 20px;
+      white-space: nowrap;
+      line-height: 1.6;
+    }
+    .tmpl-green  { background: rgba(12,92,64,0.25);   color: #5ecfa0; border: 1px solid rgba(12,92,64,0.55); }
+    .tmpl-amber  { background: rgba(200,140,30,0.2);  color: #d4a840; border: 1px solid rgba(200,140,30,0.45); }
+    .tmpl-blue   { background: rgba(56,96,190,0.2);   color: #8aabee; border: 1px solid rgba(56,96,190,0.45); }
+    .tmpl-white  { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.65); border: 1px solid rgba(255,255,255,0.18); }
+    .tmpl-rose   { background: rgba(180,60,80,0.18);  color: #e08090; border: 1px solid rgba(180,60,80,0.4); }
+
+    .tmpl-zone {
+      border-radius: 6px;
+      position: relative;
+      padding: 4px 6px;
+    }
+    .tmpl-zone-label {
+      position: absolute;
+      top: -9px;
+      left: 4px;
+    }
+    .tmpl-ghost {
+      font-family: 'EB Garamond', serif;
+      color: rgba(255,255,255,0.18);
+    }
+    .tmpl-ghost-sm {
+      font-size: 9px;
+      color: rgba(255,255,255,0.2);
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+    }
+    .tmpl-hint {
+      font-size: 7.5px;
+      color: rgba(255,255,255,0.3);
+      font-family: 'Inter', sans-serif;
+      line-height: 1.4;
+      margin-top: 2px;
+      display: block;
+    }
